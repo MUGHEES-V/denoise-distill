@@ -83,7 +83,7 @@ def test_bad_pictures_are_refused():
         denoise_image(np.zeros((8, 8), np.uint8), identity)
     for shape in [(8, 8, 1), (8, 8, 4)]:
         with pytest.raises(ValueError):
-            denoise_image(np.zeros(shape, np.uint8), identity)
+            denoise_image(np.zeros(shape, np.uint8), lambda tile: np.zeros(tile.shape[:2] + (3,), np.float32))
     with pytest.raises(ValueError):
         denoise_image(np.zeros((8, 8, 3), np.float32), identity)
     with pytest.raises(ValueError):
