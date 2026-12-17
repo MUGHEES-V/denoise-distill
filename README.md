@@ -187,7 +187,9 @@ To repeat the measurements: `tools/fetch_*.py`, `make_targets.py`, `train.py` (o
 
 ## What was run, December 2026
 
-- 70 tests, and 42 of 42 deliberate mistakes caught, on Windows with Python 3.12. The workflow file runs the same on GitHub's Linux machines with Python 3.11 and 3.13; it has not run yet.
+- 70 tests, and 42 of 42 deliberate mistakes caught, on Windows with Python 3.12, and the same on GitHub's Linux machines
+  with Python 3.11 and 3.13 ([run 50091238360](https://github.com/MUGHEES-V/denoise-distill/actions/runs/50091238360),
+  17 December 2026).
 - Training: 10,000 teacher targets, then two students of 30,000 steps (about 25 minutes each).
 - Tuning on 72 crops of 9 frames from two SIDD scenes that no training frame comes from (`results/tuning.json`).
 - A rehearsal of the evaluation script on the tuning crops and six other photos. It led to two changed marks. The file
