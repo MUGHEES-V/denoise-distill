@@ -1,9 +1,10 @@
 """Teach the student to copy the teacher on noisy crops. No clean picture is read.
 
-    python D:/github_work/gpu_run.py --name denoise-distill-main -- python tools/train.py --frames data --weights weights --out runs/main
+    python D:/github_work/gpu_run.py --name denoise-distill-main -- python tools/train.py --pairs data/pairs --out runs/main
 
-Each step: a batch of random 256 x 256 crops of the noisy frames, with flips and quarter turns; the frozen teacher
-denoises them; the student is trained on Charbonnier + 0.1 * Charbonnier on gradients against the teacher's answer.
+The teacher's answers for 10,000 random 256 x 256 noisy crops were made once by tools/make_targets.py. Each step takes a
+batch of those pairs, applies the same flip and quarter turn to both, and trains the student on Charbonnier + 0.1 *
+Charbonnier on gradients against the teacher's answer. No clean picture is read.
 """
 from __future__ import annotations
 
@@ -15,30 +16,27 @@ from pathlib import Path
 import numpy as np
 import torch
 
-import _data
 from denoisedistill.losses import distillation_loss
 from denoisedistill.student import Student, count_parameters
-from denoisedistill.teacher import Teacher
 
 
-def batch(frames: list[np.ndarray], rng: np.random.Generator, size: int, crop: int) -> torch.Tensor:
-    out = np.empty((size, crop, crop, 3), np.uint8)
-    for i in range(size):
-        f = frames[rng.integers(len(frames))]
-        y, x = rng.integers(f.shape[0] - crop + 1), rng.integers(f.shape[1] - crop + 1)
-        c = np.rot90(np.asarray(f[y:y + crop, x:x + crop]), int(rng.integers(4)))
-        out[i] = c[:, ::-1] if rng.integers(2) else c
-    return torch.from_numpy(out).permute(0, 3, 1, 2).float().div(255.0)
+def batch(noisy: np.ndarray, teacher: np.ndarray, rng: np.random.Generator, size: int) -> tuple[torch.Tensor, torch.Tensor]:
+    idx = np.sort(rng.choice(len(noisy), size, replace=False))
+    x, y = noisy[idx].astype(np.float32) / 255.0, teacher[idx].astype(np.float32)
+    k, flip = int(rng.integers(4)), bool(rng.integers(2))
+    x, y = np.rot90(x, k, axes=(1, 2)), np.rot90(y, k, axes=(1, 2))
+    if flip:
+        x, y = x[:, :, ::-1], y[:, :, ::-1]
+    to = lambda a: torch.from_numpy(np.ascontiguousarray(a)).permute(0, 3, 1, 2)
+    return to(x), to(y)
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--frames", required=True, help="folder made by fetch_data.py")
-    ap.add_argument("--weights", required=True, help="folder made by fetch_teacher.py")
+    ap.add_argument("--pairs", required=True, help="folder made by make_targets.py")
     ap.add_argument("--out", required=True)
-    ap.add_argument("--iterations", type=int, default=20000)
+    ap.add_argument("--iterations", type=int, default=30000)
     ap.add_argument("--batch", type=int, default=16)
-    ap.add_argument("--crop", type=int, default=256)
     ap.add_argument("--lr", type=float, default=2e-4)
     ap.add_argument("--width", type=int, default=32)
     ap.add_argument("--gradient-weight", type=float, default=0.1)
@@ -50,8 +48,9 @@ def main() -> int:
     torch.backends.cuda.matmul.allow_tf32 = torch.backends.cudnn.allow_tf32 = True
     torch.manual_seed(args.seed)
     rng = np.random.default_rng(args.seed)
-    frames = _data.cached(Path(args.frames), Path(args.frames) / "cache", "train")
-    teacher, student = Teacher(args.weights), Student(args.width).cuda()
+    noisy, teacher = np.load(Path(args.pairs) / "noisy.npy", mmap_mode="r"), np.load(Path(args.pairs) / "teacher.npy", mmap_mode="r")
+    noisy, teacher = np.ascontiguousarray(noisy), np.ascontiguousarray(teacher)            # about 6 GB in memory
+    student = Student(args.width).cuda()
     opt = torch.optim.Adam(student.parameters(), lr=args.lr)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, args.iterations, eta_min=args.lr / 20)
     scaler = torch.amp.GradScaler()
@@ -63,13 +62,12 @@ def main() -> int:
         scaler.load_state_dict(state["scaler"]); start = state["step"]; rng = np.random.default_rng(args.seed + start)
         print("resumed at", start, flush=True)
     log = open(out / "log.jsonl", "a", encoding="utf-8")
-    print(f"{len(frames)} noisy frames, student {count_parameters(student):,} parameters", flush=True)
+    print(f"{len(noisy)} pairs, student {count_parameters(student):,} parameters", flush=True)
     t0, running, stopped = time.time(), [], None
     for step in range(start, args.iterations):
-        noisy = batch(frames, rng, args.batch, args.crop).cuda(non_blocking=True)
-        target = teacher(noisy)
+        x, target = (a.cuda(non_blocking=True) for a in batch(noisy, teacher, rng, args.batch))
         with torch.autocast("cuda", dtype=torch.float16):
-            pred = student(noisy)
+            pred = student(x)
         loss = distillation_loss(pred.float(), target, args.gradient_weight)
         opt.zero_grad(set_to_none=True)
         scaler.scale(loss).backward()

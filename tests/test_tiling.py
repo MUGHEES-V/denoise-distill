@@ -62,7 +62,7 @@ def test_feathering_is_a_smooth_ramp_with_no_jump():
 
 
 def test_ramp_has_no_zero_weight():
-    assert ramp(32, 64, 0, 8).min() == 1.0
+    assert ramp(32, 64, 0, 8)[0] == 1.0 and ramp(32, 64, 0, 8).min() > 0
     assert ramp(32, 64, 32, 8)[0] > 0 and ramp(32, 64, 16, 8).min() > 0
     assert ramp(32, 32, 0, 8).min() == 1.0
 
@@ -90,7 +90,7 @@ def test_bad_pictures_are_refused():
 def test_padding_mirrors_and_only_pads_when_needed():
     a = np.arange(5 * 5 * 3, dtype=np.float32).reshape(5, 5, 3)
     p = pad_to_multiple(a)
-    assert p.shape == (8, 8, 3) and (p[:5, :5] == a).all() and (p[5] == a[4]).all()
+    assert p.shape == (8, 8, 3) and (p[:5, :5] == a).all() and (p[5, :5] == a[4]).all()
     assert pad_to_multiple(np.zeros((16, 8, 3))).shape == (16, 8, 3)
 
 

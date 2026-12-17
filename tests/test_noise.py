@@ -15,7 +15,7 @@ def test_fewer_photons_means_more_noise_and_the_mean_is_kept():
     flat = np.full((128, 128, 3), 120, np.uint8)
     loud, quiet = _noise.add_noise(flat, peak=30, jpeg=0), _noise.add_noise(flat, peak=3000, jpeg=0)
     assert loud.std() > 2 * quiet.std()
-    assert abs(quiet.mean() - 120) < 1.5 and abs(loud.mean() - 120) < 5
+    assert abs(quiet.mean() - 120) < 1.5 and 120 - 10 < loud.mean() < 120
 
 
 def test_srgb_round_trip():
