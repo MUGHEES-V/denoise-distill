@@ -93,5 +93,26 @@ The student is checked on the tuning crops only to see that it learned. It is no
 
 No pass mark for the gradient term. The ablation is reported both ways, whatever it shows.
 
-The run is made once. `tools/evaluate.py` refuses to run if `results/heldout.json` exists. Whatever it shows is reported
+The run is made once, and a rehearsal of the same script on the tuning crops and on other photos (the sky photos of my other repo) comes first. `tools/evaluate.py` refuses to run if `results/heldout.json` exists. Whatever it shows is reported
 and no setting is changed afterwards.
+
+## After training and tuning, before the held-out run
+
+Written on 17 December 2026. Both students were trained for the full 30,000 steps (about 25 minutes each, a 2,012,675
+parameter network, 8.1 MB as ONNX). The marks above are unchanged. What the tuning side showed
+(`results/tuning.json`, 72 crops of 9 frames):
+
+- Noisy input 29.30 dB, teacher 39.20 dB, main student 38.91 dB, student without the gradient term 38.93 dB, all
+  against the clean crops. The student against the teacher: 46.78 dB.
+- Non-local means: the best strength was 15 (35.55 dB). Strength 20 gave 35.50 dB, so the best value is inside the grid.
+- Seams, in levels of 8 bits, mean / largest difference between tiled and one pass on a 1536 x 1536 real noisy piece:
+  tile 512 with overlap 16: 0.027 / 3.40; 32: 0.016 / 2.14; 64: 0.010 / 0.83. Tile 256 with overlap 64: 0.023 / 0.99.
+- The teacher at half precision (used for the training targets and for the tables) differs from the same teacher in single
+  precision by 0.016 levels on average and 0.18 at most.
+
+Frozen in `tools/frozen.json`, which is committed before the held-out run: non-local means strength 15, tile 512, overlap 64
+(the rule above picks 64, the only overlap at 512 whose largest difference is under 1.0). These are also the defaults of the
+command line.
+
+The tuning frames are mostly smooth (the teacher gets 39 dB on them), so the marks were not made easier or harder by them: they
+were written before this result.

@@ -26,7 +26,7 @@ def marks(r: dict) -> list[tuple[str, bool, str]]:
             f"{b['student']['against_clean']['psnr'] - b['nlm']['against_clean']['psnr']:.2f} dB, SSIM {b['student']['against_clean']['ssim'] - b['nlm']['against_clean']['ssim']:+.4f}"),
            ("3 at least 10 times faster, 8 threads", t["teacher_8_threads"] / t["student_8_threads"] >= 10,
             f"{t['teacher_8_threads'] / t['student_8_threads']:.0f} times"),
-           ("4 seams: largest difference at most 2.0 levels, mean at most 0.05, on all 8 photos",
+           ("4 seams: largest difference at most 2.0 levels, mean at most 0.05, on every photo",
             all(x["max_levels"] <= 2.0 and x["mean_levels"] <= 0.05 for x in s),
             f"largest {max(x['max_levels'] for x in s):.2f}, mean up to {max(x['mean_levels'] for x in s):.3f}"),
            ("5 dither lowers the banding score at least 3 times", r["banding"]["without_dither"] >= 3 * r["banding"]["with_dither"],
@@ -38,7 +38,9 @@ def marks(r: dict) -> list[tuple[str, bool, str]]:
 
 
 def main() -> int:
-    r = json.loads((ROOT / "results" / "heldout.json").read_text(encoding="utf-8"))
+    import sys
+    name = "rehearsal.json" if "--rehearsal" in sys.argv else "heldout.json"
+    r = json.loads((ROOT / "results" / name).read_text(encoding="utf-8"))
     tune = json.loads((ROOT / "results" / "tuning.json").read_text(encoding="utf-8"))
     b = r["blocks"]
     print(f"{b['count']} validation blocks of 256 x 256\n")

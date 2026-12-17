@@ -41,6 +41,7 @@ def main() -> int:
     ap.add_argument("--width", type=int, default=32)
     ap.add_argument("--gradient-weight", type=float, default=0.1)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--budget-seconds", type=float, default=0, help="time 40 steps first and lower --iterations so that training fits this long")
     ap.add_argument("--max-seconds", type=float, default=0, help="stop early (and say so) after this long; 0 = no limit")
     args = ap.parse_args()
     out = Path(args.out)
@@ -52,6 +53,20 @@ def main() -> int:
     noisy, teacher = np.ascontiguousarray(noisy), np.ascontiguousarray(teacher)            # about 6 GB in memory
     student = Student(args.width).cuda()
     opt = torch.optim.Adam(student.parameters(), lr=args.lr)
+    if args.budget_seconds and not (out / "last.pt").exists():
+        timing_rng = np.random.default_rng(1234)
+        for k in range(45):                                 # the first 5 steps are warm-up; the weights are not updated
+            if k == 5:
+                torch.cuda.synchronize(); t_start = time.time()
+            x, target = (a.cuda() for a in batch(noisy, teacher, timing_rng, args.batch))
+            with torch.autocast("cuda", dtype=torch.float16):
+                distillation_loss(student(x).float(), target, args.gradient_weight).backward()
+        torch.cuda.synchronize()
+        per_step = (time.time() - t_start) / 40
+        args.iterations = min(args.iterations, int(args.budget_seconds / (per_step * 1.1)))
+        student.zero_grad(set_to_none=True)
+        print(f"{per_step * 1000:.0f} ms a step, {args.iterations} steps fit the budget", flush=True)
+    (out / "steps.txt").write_text(str(args.iterations))
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, args.iterations, eta_min=args.lr / 20)
     scaler = torch.amp.GradScaler()
     ckpt = out / "last.pt"

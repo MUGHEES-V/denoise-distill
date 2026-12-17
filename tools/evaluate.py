@@ -3,7 +3,8 @@
     python tools/evaluate.py --frames data --weights weights --runs runs/main runs/nogradient --photos <folder of the credited photos>
 
 Run once, after tools/tune.py wrote results/tuning.json and tools/frozen.json was committed. Writes results/heldout.json
-and refuses to run when that file exists.
+and refuses to run when that file exists. `--rehearsal` runs the same code on the 72 tuning crops and the sky photos
+(other photos than the held-out ones) and writes results/rehearsal.json.
 """
 from __future__ import annotations
 
@@ -32,6 +33,7 @@ from denoisedistill.tiling import DEFAULT_OVERLAP, DEFAULT_TILE, denoise_float, 
 
 ROOT = Path(__file__).resolve().parent.parent
 SEAM_PHOTOS = ("room-a", "room-b", "room-c", "room-d", "room-e", "room-f", "frame-a", "house-a")
+REHEARSAL_PHOTOS = ("grey-a", "grey-b", "house-c", "plate-a", "plate-b", "car-c")
 SIZES = [(1, 1), (1, 7), (8, 8), (7, 13), (17, 9), (63, 65), (100, 37), (255, 257), (513, 255), (640, 481), (333, 1000), (1031, 777)]
 
 
@@ -65,8 +67,9 @@ def blocks(noisy, clean, teacher_out, nlm_h, nets) -> dict:
     return out
 
 
-def median_seconds(fn, repeats: int = 3) -> float:
-    fn()                                            # warm-up
+def median_seconds(fn, repeats: int = 3, warm_up: bool = True) -> float:
+    if warm_up:
+        fn()
     times = []
     for _ in range(repeats):
         t = time.perf_counter(); fn(); times.append(time.perf_counter() - t)
@@ -80,9 +83,10 @@ def main() -> int:
     ap.add_argument("--runs", nargs=2, required=True, help="the main run, then the run without the gradient term")
     ap.add_argument("--photos", required=True)
     ap.add_argument("--teacher-onnx", required=True, help="the teacher at 512 x 512, made by tools/export_teacher.py")
+    ap.add_argument("--rehearsal", action="store_true")
     args = ap.parse_args()
-    out_path = ROOT / "results" / "heldout.json"
-    if out_path.exists():
+    out_path = ROOT / "results" / ("rehearsal.json" if args.rehearsal else "heldout.json")
+    if out_path.exists() and not args.rehearsal:
         print(f"{out_path} exists: the held-out run has been made")
         return 1
     frozen = json.loads((Path(__file__).with_name("frozen.json")).read_text(encoding="utf-8"))
@@ -92,7 +96,9 @@ def main() -> int:
     result: dict = {"frozen": frozen, "processor": platform.processor(), "onnxruntime": onnxruntime.__version__}
 
     # 1 and 2: validation blocks
-    noisy, clean = _data.validation_blocks(Path(args.frames))
+    noisy, clean = _run.tune_crops(Path(args.frames)) if args.rehearsal else _data.validation_blocks(Path(args.frames))
+    names = REHEARSAL_PHOTOS if args.rehearsal else SEAM_PHOTOS
+    first, second = ("grey-a", "plate-a") if args.rehearsal else ("room-a", "room-b")
     teacher = Teacher(args.weights)
     teacher_out = _run.quantise(_run.run_float(teacher.denoise_float, noisy))
     result["blocks"] = {"count": len(noisy), **blocks(noisy, clean, teacher_out, frozen["nlm_h"], nets)}
@@ -104,21 +110,21 @@ def main() -> int:
             "teacher_pth_bytes": (Path(args.weights) / "scunet_color_real_psnr.pth").stat().st_size,
             "teacher_onnx_512_bytes": Path(args.teacher_onnx).stat().st_size,
             "teacher_parameters": sum(p.numel() for p in teacher.net.parameters())}
-    photo = photo_piece(Path(args.photos) / "room-a.jpg", 1280)
+    photo = photo_piece(Path(args.photos) / f"{first}.jpg", 1280)
     big = np.asarray(Image.fromarray(photo).resize((1920, 1080), Image.LANCZOS))
     big = _noise.add_noise(big, peak=100, seed=5)
     timing = {"photo": "1920 x 1080", "tile": DEFAULT_TILE, "overlap": DEFAULT_OVERLAP}
     for threads in (8, 1):
         s_net, t_net = OnnxDenoiser(main_run / "student.onnx", threads), OnnxDenoiser(args.teacher_onnx, threads)
         timing[f"student_{threads}_threads"] = median_seconds(lambda: denoise_image(big, s_net))
-        timing[f"teacher_{threads}_threads"] = median_seconds(lambda: denoise_image(big, t_net), repeats=3 if threads == 8 else 1)
+        timing[f"teacher_{threads}_threads"] = median_seconds(lambda: denoise_image(big, t_net), repeats=3 if threads == 8 else 1, warm_up=threads == 8)
         print("timing", threads, timing, flush=True)
     result["size"], result["timing"] = size, timing
 
     # 4: seams
     seams = []
     s_net = OnnxDenoiser(main_run / "student.onnx", 8)
-    for i, name in enumerate(SEAM_PHOTOS):
+    for i, name in enumerate(names):
         img = _noise.add_noise(photo_piece(Path(args.photos) / f"{name}.jpg"), peak=100, read=2.0, jpeg=92, seed=100 + i).astype(np.float32) / 255.0
         d = np.abs(denoise_float(img, s_net) - s_net(img)) * 255
         seams.append({"photo": name, "mean_levels": float(d.mean()), "max_levels": float(d.max())})
@@ -143,7 +149,7 @@ def main() -> int:
     cli_runs = []
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
-        base = photo_piece(Path(args.photos) / "room-b.jpg", 640)[:481, :333]
+        base = photo_piece(Path(args.photos) / f"{second}.jpg", 640)[:481, :333]
         Image.fromarray(base).save(tmp / "a.png")
         Image.fromarray(base).save(tmp / "b.jpg")
         side = Image.fromarray(base); exif = side.getexif(); exif[0x0112] = 6; side.save(tmp / "c.jpg", exif=exif)
