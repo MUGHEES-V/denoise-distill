@@ -1,0 +1,30 @@
+[project]
+name = "denoisedistill"
+version = "0.1.0"
+description = "A small convolution-only denoiser taught by a large one with no clean pictures, run on a processor through ONNX Runtime with overlapping, feathered, dithered tiles."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Muhammad Mughees Ul Haq" }]
+requires-python = ">=3.11"
+dependencies = ["numpy>=1.24", "pillow>=10", "onnxruntime>=1.17"]
+
+[project.optional-dependencies]
+train = ["torch>=2.2", "onnx>=1.15", "timm", "einops", "opencv-python-headless>=4.8", "scikit-image>=0.22", "lmdb"]
+dev = ["pytest>=8", "torch>=2.2", "onnx>=1.15", "opencv-python-headless>=4.8", "scikit-image>=0.22"]
+
+[project.scripts]
+denoise-distill = "denoisedistill.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/MUGHEES-V/denoise-distill"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["denoisedistill"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "tests", "tools"]
