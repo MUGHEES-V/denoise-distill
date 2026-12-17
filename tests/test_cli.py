@@ -67,3 +67,11 @@ def test_same_input_gives_same_output(tmp_path, model):
     for name in ("a", "b"):
         main([str(tmp_path / "in.png"), "--model", str(model), "--out", str(tmp_path / f"{name}.png"), "--tile", "32", "--overlap", "8"])
     assert (np.asarray(Image.open(tmp_path / "a.png")) == np.asarray(Image.open(tmp_path / "b.png"))).all()
+
+
+def test_dither_is_on_by_default_and_can_be_turned_off(tmp_path, model):
+    Image.fromarray(np.full((48, 48, 3), 100, np.uint8)).save(tmp_path / "in.png")
+    base = [str(tmp_path / "in.png"), "--model", str(model), "--tile", "32", "--overlap", "8"]
+    main(base + ["--out", str(tmp_path / "d.png")]); main(base + ["--out", str(tmp_path / "n.png"), "--no-dither"])
+    d, n = (np.asarray(Image.open(tmp_path / f"{x}.png")).astype(int) for x in "dn")
+    assert (d != n).any() and np.abs(d - n).max() <= 1

@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageOps
 
-from .tiling import denoise_image
+from .tiling import DEFAULT_OVERLAP, DEFAULT_TILE, denoise_image
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -16,8 +16,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("photo")
     ap.add_argument("--model", required=True, help="the student, as an .onnx file")
     ap.add_argument("--out", required=True, help="where to write the result (.png, or .jpg for quality 95)")
-    ap.add_argument("--tile", type=int, default=512, help="tile side in pixels, a multiple of 8 (default 512)")
-    ap.add_argument("--overlap", type=int, default=64, help="overlap between tiles, a multiple of 8 (default 64)")
+    ap.add_argument("--tile", type=int, default=DEFAULT_TILE, help=f"tile side in pixels, a multiple of 8 (default {DEFAULT_TILE})")
+    ap.add_argument("--overlap", type=int, default=DEFAULT_OVERLAP, help=f"overlap between tiles, a multiple of 8 (default {DEFAULT_OVERLAP})")
     ap.add_argument("--threads", type=int, default=0, help="processor threads (default: let ONNX Runtime choose)")
     ap.add_argument("--no-dither", action="store_true", help="round to 8 bits without dither")
     try:

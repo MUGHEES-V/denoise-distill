@@ -81,3 +81,36 @@ def test_training_step_lowers_the_loss_on_a_fixed_target():
     for _ in range(30):
         opt.zero_grad(); distillation_loss(m(x), target).backward(); opt.step()
     assert distillation_loss(m(x), target).item() < first
+
+
+def test_loss_is_exactly_pixels_plus_a_tenth_of_the_mean_of_the_two_gradient_terms():
+    from denoisedistill.losses import GRADIENT_WEIGHT, gradients
+    g = torch.Generator().manual_seed(2)
+    a, b = torch.rand(2, 3, 8, 8, generator=g), torch.rand(2, 3, 8, 8, generator=g)
+    (ax, ay), (bx, by) = gradients(a), gradients(b)
+    want = charbonnier(a, b) + 0.1 * 0.5 * (charbonnier(ax, bx) + charbonnier(ay, by))
+    assert GRADIENT_WEIGHT == 0.1
+    assert abs(distillation_loss(a, b).item() - want.item()) < 1e-6
+
+
+def test_gradients_are_differences_between_neighbours():
+    from denoisedistill.losses import gradients
+    x = torch.arange(12.0).reshape(1, 1, 3, 4)
+    gx, gy = gradients(x)
+    assert gx.shape == (1, 1, 3, 3) and (gx == 1).all() and gy.shape == (1, 1, 2, 4) and (gy == 4).all()
+
+
+def test_skip_connections_carry_full_resolution_detail():
+    torch.manual_seed(3)
+    m = Student(width=4).eval()
+    for up in m.up:                                    # cut the path through the bottleneck
+        torch.nn.init.zeros_(up.weight); torch.nn.init.zeros_(up.bias)
+    x1, x2 = torch.rand(1, 3, 16, 16), torch.rand(1, 3, 16, 16)
+    assert not torch.allclose(m(x1) - x1, m(x2) - x2, atol=1e-5)
+
+
+def test_the_head_is_subtracted_not_added():
+    m = Student(width=4).eval()
+    torch.nn.init.zeros_(m.out.weight); torch.nn.init.constant_(m.out.bias, 0.1)
+    x = torch.rand(1, 3, 16, 16)
+    assert torch.allclose(m(x), x - 0.1, atol=1e-6)

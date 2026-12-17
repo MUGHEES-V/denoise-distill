@@ -10,6 +10,8 @@ from typing import Callable
 import numpy as np
 
 DIVISOR = 8
+DEFAULT_TILE = 512
+DEFAULT_OVERLAP = 64
 Network = Callable[[np.ndarray], np.ndarray]
 
 
@@ -55,7 +57,7 @@ def check(tile: int, overlap: int) -> None:
         raise ValueError(f"overlap must be a multiple of {DIVISOR} and smaller than the tile, got {overlap}")
 
 
-def denoise_float(img: np.ndarray, net: Network, tile: int = 512, overlap: int = 64) -> np.ndarray:
+def denoise_float(img: np.ndarray, net: Network, tile: int = DEFAULT_TILE, overlap: int = DEFAULT_OVERLAP) -> np.ndarray:
     """Float32 result, 0 to 1 (not clipped), the same height and width as `img` (h, w, 3, float32, 0 to 1)."""
     check(tile, overlap)
     if img.ndim != 3 or img.shape[2] != 3 or img.shape[0] < 1 or img.shape[1] < 1:
@@ -85,7 +87,7 @@ def to_uint8(x: np.ndarray, dither: bool = True, seed: int = 0) -> np.ndarray:
     return np.clip(np.rint(v), 0, 255).astype(np.uint8)
 
 
-def denoise_image(img: np.ndarray, net: Network, tile: int = 512, overlap: int = 64, dither: bool = True, seed: int = 0) -> np.ndarray:
+def denoise_image(img: np.ndarray, net: Network, tile: int = DEFAULT_TILE, overlap: int = DEFAULT_OVERLAP, dither: bool = True, seed: int = 0) -> np.ndarray:
     """uint8 (h, w, 3) in, uint8 (h, w, 3) out, always the same size."""
     if img.dtype != np.uint8:
         raise ValueError("expected a uint8 picture")

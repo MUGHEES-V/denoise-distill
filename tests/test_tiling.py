@@ -68,7 +68,7 @@ def test_ramp_has_no_zero_weight():
 
 
 def test_wrong_network_output_is_refused():
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="returned"):
         denoise_float(picture(16, 16).astype(np.float32) / 255, lambda t: t[:-1], tile=16, overlap=0)
 
 
@@ -81,6 +81,9 @@ def test_bad_tile_settings_are_refused(tile, overlap):
 def test_bad_pictures_are_refused():
     with pytest.raises(ValueError):
         denoise_image(np.zeros((8, 8), np.uint8), identity)
+    for shape in [(8, 8, 1), (8, 8, 4)]:
+        with pytest.raises(ValueError):
+            denoise_image(np.zeros(shape, np.uint8), identity)
     with pytest.raises(ValueError):
         denoise_image(np.zeros((8, 8, 3), np.float32), identity)
     with pytest.raises(ValueError):
@@ -125,6 +128,9 @@ def test_dither_breaks_up_banding_on_a_smooth_ramp():
 
 def test_quantising_clamps_and_survives_bad_numbers():
     x = np.array([[[-0.5, 1.5, np.nan], [np.inf, -np.inf, 0.5]]], np.float32)
-    out = to_uint8(x, dither=False)
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")                    # a cast of NaN to 8 bits warns, and its result is undefined
+        out = to_uint8(x, dither=False)
+        assert to_uint8(x, dither=True).dtype == np.uint8
     assert out.tolist() == [[[0, 255, 0], [255, 0, 128]]]
-    assert to_uint8(x, dither=True).dtype == np.uint8
