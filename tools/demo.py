@@ -3,8 +3,9 @@
     python tools/demo.py --photos <folder of the credited photos> --frames data --weights weights --run runs/main --out media
 
 media/denoise.jpg   credited interiors with added noise: noisy, teacher, student, at full size
-media/sidd.jpg      real SIDD validation blocks: the block at the median student PSNR, and the block where the student
-                    falls furthest behind the teacher (chosen by that rule, not by eye), against the clean block
+media/sidd.jpg      real SIDD validation blocks: the block at the median student PSNR among blocks whose clean picture has a
+                    mean level of 80 or more (the median of all blocks is nearly black), and the block where the student falls
+                    furthest behind the teacher (chosen by these rules, not by eye), against the clean block
 media/texture.jpg   the failure: fine texture in a credited photo, before noise, noisy, teacher, student
 """
 from __future__ import annotations
@@ -79,20 +80,24 @@ def main() -> int:
     result = json.loads((ROOT / "results" / "heldout.json").read_text(encoding="utf-8"))["blocks"]
     s = np.array(result["student"]["against_clean"]["psnr_per_block"])
     t = np.array(result["teacher"]["against_clean"]["psnr_per_block"])
-    median_block, worst_block = int(np.argsort(s)[len(s) // 2]), int(np.argmax(t - s))
     noisy_b, clean_b = _data.validation_blocks(Path(args.frames))
+    bright = np.flatnonzero(clean_b.reshape(len(clean_b), -1).mean(axis=1) >= 80)
+    median_block, worst_block = int(bright[np.argsort(s[bright])[len(bright) // 2]]), int(np.argmax(t - s))
     rows = []
-    for label, i in (("median student PSNR", median_block), ("largest loss against the teacher", worst_block)):
+    for label, i in ((f"median of the {len(bright)} brighter blocks", median_block), ("largest loss against the teacher", worst_block)):
         n, c = noisy_b[i], clean_b[i]
         tea = to_uint8(teacher.denoise_float(n.astype(np.float32) / 255.0), dither=False)
         stu = denoise_image(n, student, dither=False)
-        rows.append([(n, f"block {i}, {label}: noisy {_metrics.psnr(n, c):.1f} dB"), (tea, f"teacher {_metrics.psnr(tea, c):.1f}"),
+        rows.append([(n, f"block {i}: noisy {_metrics.psnr(n, c):.1f} dB"), (tea, f"teacher {_metrics.psnr(tea, c):.1f}"),
                      (stu, f"student {_metrics.psnr(stu, c):.1f}"), (c, "clean")])
     save(sheet(rows), out / "sidd.jpg")
 
-    # 3. the failure: fine texture
-    clean, noisy, tea, stu = three(photo_piece(Path(args.photos) / "frame-a.jpg", 1280), 13, (60, 760, 340, 960), peak=100.0)
-    save(sheet([[(clean, "frame-a before noise"), (noisy, "noisy"), (tea, "teacher"), (stu, "student")]]), out / "texture.jpg")
+    # 3. the failure: fine texture (the grain of rough-sawn wood, and the speckle of glazed tiles)
+    rows = []
+    for name, seed, box in (("frame-a", 13, (400, 800, 680, 1000)), ("room-f", 14, (480, 230, 760, 430))):
+        clean, noisy, tea, stu = three(photo_piece(Path(args.photos) / f"{name}.jpg", 1280), seed, box)
+        rows.append([(clean, f"{name} before noise"), (noisy, "noisy"), (tea, "teacher"), (stu, "student")])
+    save(sheet(rows), out / "texture.jpg")
     return 0
 
 

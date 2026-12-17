@@ -1,6 +1,6 @@
 """Run the frozen teacher once over random noisy crops and keep its answers, so that both students are taught from the same pairs.
 
-    python D:/github_work/gpu_run.py --name denoise-distill-targets -- python tools/make_targets.py --frames data --weights weights --out data/pairs --count 10000
+    python tools/make_targets.py --frames data --weights weights --out data/pairs --count 10000
 
 Only noisy training frames are read. The teacher's answers are stored as half-precision floats (0 to 1).
 """

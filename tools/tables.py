@@ -41,8 +41,8 @@ def marks(r: dict) -> list[tuple[str, bool, str]]:
 
 def main() -> int:
     import sys
-    name = "rehearsal.json" if "--rehearsal" in sys.argv else "heldout.json"
-    r = json.loads((ROOT / "results" / name).read_text(encoding="utf-8"))
+    which = "rehearsal.json" if "--rehearsal" in sys.argv else "heldout.json"
+    r = json.loads((ROOT / "results" / which).read_text(encoding="utf-8"))
     tune = json.loads((ROOT / "results" / "tuning.json").read_text(encoding="utf-8"))
     b = r["blocks"]
     print(f"{b['count']} validation blocks of 256 x 256\n")
@@ -74,9 +74,18 @@ def main() -> int:
     for x in r["banding"]:
         print(f"| {'none' if x['peak'] is None else x['peak']} | {x['residual_std_levels']:.2f} | {x['without_dither']:.3f} | {x['with_dither']:.3f} |")
     print(f"Tuning side: non-local means strength {tune['nlm_best']}; teacher {tune['teacher']['psnr']:.2f} dB, noisy {tune['noisy']['psnr']:.2f} dB on {tune['crops']} crops of {tune['frames']} frames")
+    shift = ROOT / "results" / "shift.json"
+    if shift.exists() and which == "heldout.json":
+        rows = json.loads(shift.read_text(encoding="utf-8"))
+        print("\nAfter the run, on noise that is not the training noise: mean over 8 credited photos, PSNR against the photo itself (SSIM in brackets)")
+        print("| Noise added to the photo (photons at white) | Input | Non-local means | Teacher | Student | Photos where the student beats the input |\n|---|---|---|---|---|---|")
+        for peak in dict.fromkeys(x["peak"] for x in rows):
+            sel = [x for x in rows if x["peak"] == peak]
+            cell = lambda k: "the photo" if (k == "noisy" and peak is None) else f"{np.mean([x[k]['psnr'] for x in sel]):.2f} ({np.mean([x[k]['ssim'] for x in sel]):.3f})"
+            print(f"| {'none (the photo itself)' if peak is None else peak} | {cell('noisy')} | {cell('nlm')} | {cell('teacher')} | {cell('student')} | {sum(x['student']['psnr'] > x['noisy']['psnr'] for x in sel)} of {len(sel)} |")
     print()
-    for name, ok, value in marks(r):
-        print(f"mark {name}: {'met' if ok else 'MISSED'} ({value})")
+    for mark_name, ok, value in marks(r):
+        print(f"mark {mark_name}: {'met' if ok else 'MISSED'} ({value})")
     return 0
 
 

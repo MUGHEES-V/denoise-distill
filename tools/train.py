@@ -1,6 +1,6 @@
 """Teach the student to copy the teacher on noisy crops. No clean picture is read.
 
-    python D:/github_work/gpu_run.py --name denoise-distill-main -- python tools/train.py --pairs data/pairs --out runs/main
+    python tools/train.py --pairs data/pairs --out runs/main
 
 The teacher's answers for 10,000 random 256 x 256 noisy crops were made once by tools/make_targets.py. Each step takes a
 batch of those pairs, applies the same flip and quarter turn to both, and trains the student on Charbonnier + 0.1 *
