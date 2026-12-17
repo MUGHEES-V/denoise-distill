@@ -127,18 +127,21 @@ def main() -> int:
     for i, name in enumerate(names):
         img = _noise.add_noise(photo_piece(Path(args.photos) / f"{name}.jpg"), peak=100, read=2.0, jpeg=92, seed=100 + i).astype(np.float32) / 255.0
         d = np.abs(denoise_float(img, s_net) - s_net(img)) * 255
-        seams.append({"photo": name, "mean_levels": float(d.mean()), "max_levels": float(d.max())})
+        seams.append({"photo": name, "mean_levels": float(d.mean()), "p999_levels": float(np.percentile(d, 99.9)), "max_levels": float(d.max())})
     result["seams"] = seams
 
-    # 5: banding on a dark noisy ramp
+    # 5: banding on a dark ramp, at several noise levels (None = no noise at all)
     ramp = np.tile(np.linspace(40, 52, 1536, dtype=np.float32)[None, :, None], (512, 1, 3))
-    noisy_ramp = _noise.add_noise(ramp, peak=100, read=2.0, jpeg=0, seed=9).astype(np.float32) / 255.0
-    flt = denoise_float(noisy_ramp, s_net)
-    band = {}
-    for name, dith in (("without_dither", False), ("with_dither", True)):
-        q = to_uint8(flt, dither=dith).astype(np.float64)
-        band[name] = float(np.sqrt(np.mean((q - np.clip(flt, 0, 1) * 255).mean(axis=0) ** 2)))
-    result["banding"] = band
+    banding = []
+    for peak in (None, 6400, 1600, 400, 100):
+        x = ramp / 255.0 if peak is None else _noise.add_noise(ramp, peak=peak, read=2.0, jpeg=0, seed=9).astype(np.float32) / 255.0
+        flt = denoise_float(x, s_net)
+        row = {"peak": peak, "residual_std_levels": float((flt * 255 - ramp).std())}
+        for name, dith in (("without_dither", False), ("with_dither", True)):
+            q = to_uint8(flt, dither=dith).astype(np.float64)
+            row[name] = float(np.sqrt(np.mean((q - np.clip(flt, 0, 1) * 255).mean(axis=0) ** 2)))
+        banding.append(row)
+    result["banding"] = banding
 
     # 6: sizes
     rng = np.random.default_rng(1)

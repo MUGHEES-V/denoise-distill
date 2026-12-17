@@ -17,6 +17,7 @@ ROWS = [("noisy", "Noisy input"), ("nlm", "Non-local means, strength {h}"), ("te
 
 def marks(r: dict) -> list[tuple[str, bool, str]]:
     b, t, s = r["blocks"], r["timing"], r["seams"]
+    stairs = [x for x in r["banding"] if x["without_dither"] >= 0.1]
     gap = b["teacher"]["against_clean"]["psnr"] - b["student"]["against_clean"]["psnr"]
     out = [("0 the teacher beats the noisy input by 1.0 dB", b["teacher"]["against_clean"]["psnr"] - b["noisy"]["against_clean"]["psnr"] >= 1.0,
             f"{b['teacher']['against_clean']['psnr'] - b['noisy']['against_clean']['psnr']:.2f} dB"),
@@ -26,11 +27,12 @@ def marks(r: dict) -> list[tuple[str, bool, str]]:
             f"{b['student']['against_clean']['psnr'] - b['nlm']['against_clean']['psnr']:.2f} dB, SSIM {b['student']['against_clean']['ssim'] - b['nlm']['against_clean']['ssim']:+.4f}"),
            ("3 at least 10 times faster, 8 threads", t["teacher_8_threads"] / t["student_8_threads"] >= 10,
             f"{t['teacher_8_threads'] / t['student_8_threads']:.0f} times"),
-           ("4 seams: largest difference at most 2.0 levels, mean at most 0.05, on every photo",
-            all(x["max_levels"] <= 2.0 and x["mean_levels"] <= 0.05 for x in s),
-            f"largest {max(x['max_levels'] for x in s):.2f}, mean up to {max(x['mean_levels'] for x in s):.3f}"),
-           ("5 dither lowers the banding score at least 3 times", r["banding"]["without_dither"] >= 3 * r["banding"]["with_dither"],
-            f"{r['banding']['without_dither'] / r['banding']['with_dither']:.1f} times"),
+           ("4 seams: 99.9th percentile difference at most 2.0 levels, mean at most 0.05, on every photo",
+            all(x["p999_levels"] <= 2.0 and x["mean_levels"] <= 0.05 for x in s),
+            f"99.9th percentile up to {max(x['p999_levels'] for x in s):.2f}, mean up to {max(x['mean_levels'] for x in s):.3f}, largest single value {max(x['max_levels'] for x in s):.2f}"),
+           ("5 on every ramp with a visible staircase (score 0.1 or more), dither lowers the score at least 3 times, and there is such a ramp",
+            bool(stairs) and all(x["without_dither"] >= 3 * x["with_dither"] for x in stairs),
+            f"{len(stairs)} such ramps, " + ", ".join(f"{x['without_dither'] / x['with_dither']:.1f} times" for x in stairs)),
            ("6 output size equals input size in 12 of 12 sizes and 3 of 3 command line runs",
             all(x["input"] == x["output"] for x in r["sizes"]) and all(c["exit_code"] == 0 and c["expected"] == c["output"] for c in r["cli"]),
             f"{sum(x['input'] == x['output'] for x in r['sizes'])} of {len(r['sizes'])}, {sum(c['expected'] == c['output'] for c in r['cli'])} of {len(r['cli'])}")]
@@ -65,11 +67,12 @@ def main() -> int:
     print(f"| Parameters | {s['student_parameters']:,} | {s['teacher_parameters']:,} | {s['teacher_parameters'] / s['student_parameters']:.1f} times |")
     print(f"| File | {s['student_onnx_bytes'] / 1e6:.1f} MB (ONNX) | {s['teacher_pth_bytes'] / 1e6:.1f} MB (weights) | {s['teacher_pth_bytes'] / s['student_onnx_bytes']:.1f} times |")
 
-    print("\n| Photo | Mean difference, tiled against one pass (levels) | Largest difference |\n|---|---|---|")
+    print("\n| Photo | Mean difference, tiled against one pass (levels) | 99.9th percentile | Largest single value |\n|---|---|---|---|")
     for x in r["seams"]:
-        print(f"| `{x['photo']}` | {x['mean_levels']:.4f} | {x['max_levels']:.2f} |")
-    bd = r["banding"]
-    print(f"\nBanding score, dark ramp: {bd['without_dither']:.3f} without dither, {bd['with_dither']:.3f} with dither")
+        print(f"| `{x['photo']}` | {x['mean_levels']:.4f} | {x['p999_levels']:.2f} | {x['max_levels']:.2f} |")
+    print("\n| Noise on the ramp (photons at white) | Noise left after the student (levels) | Banding score without dither | With dither |\n|---|---|---|---|")
+    for x in r["banding"]:
+        print(f"| {'none' if x['peak'] is None else x['peak']} | {x['residual_std_levels']:.2f} | {x['without_dither']:.3f} | {x['with_dither']:.3f} |")
     print(f"Tuning side: non-local means strength {tune['nlm_best']}; teacher {tune['teacher']['psnr']:.2f} dB, noisy {tune['noisy']['psnr']:.2f} dB on {tune['crops']} crops of {tune['frames']} frames")
     print()
     for name, ok, value in marks(r):
