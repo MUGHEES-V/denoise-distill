@@ -28,7 +28,7 @@ instances.
 | Tune | 9 full frames, noisy and clean, physical scenes 009 and 010 (72 random crops of 256 x 256) | the strength of the classical baseline; the tile overlap; checking that the students work |
 | Test | the 1280 official validation blocks (256 x 256), noisy and clean | the held-out run |
 
-The test blocks come from instances that no training or tuning frame comes from. They share physical scenes with the
+The test blocks come, I believe, from instances that no training or tuning frame comes from (see the addendum at the end). They share physical scenes with the
 training frames (the ten scenes are the same rooms and desks), so the test is held out by instance, not by scene. That is the
 best SIDD allows. The copy on Hugging Face has no card and no licence; I take it to hold the official files and could not
 prove that. Its validation blocks are in the official order and number.
@@ -125,7 +125,7 @@ I ran `tools/evaluate.py --rehearsal` on the 72 tuning crops and six of the sky 
 held-out run). Two of my marks were badly built and I changed them before the held-out run:
 
 - Seams. Marks 0 to 3 and 6 were met. The mean difference between tiled and one-pass output was 0.011 to 0.030 levels, but the
-  largest single value over a 1280 x 1280 x 3 piece was 1.0 to 4.0 levels. A maximum over five million values is decided by one
+  largest single value over a 1280 x 1280 x 3 piece was 1.0 to 4.0 levels. A maximum over five million values is sensitive to a single
   pixel, and the bound of 2.0 levels was a guess. Mark 4 now uses the 99.9th percentile with the same bound of 2.0 levels. The
   maximum is still reported. The 99.9th percentile on the three photos I looked at was 0.30 to 1.08 levels.
 - Banding. The first ramp had so much noise (100 photons at white) that the student's output was still noisy (about 1.4
@@ -136,3 +136,10 @@ held-out run). Two of my marks were badly built and I changed them before the he
 
 I have not touched the other marks. If the held-out numbers come out worse than these trials, mark 4 and 5 stay as they are
 now.
+
+## Addendum after the held-out run: what I could not verify
+
+The sentence above about instances is an inference, not something I confirmed. I knew that 40 of the 200 instances are not in the
+Medium set and that the NTIRE 2019 report describes the validation data as 1280 blocks from 40 images. Neither says which instances those
+40 are. A template-matching check of the validation blocks against the training and tuning frames at one eighth scale was inconclusive (most
+textured blocks matched some frame with a correlation above 0.9, which smooth content from the same rooms would also do).

@@ -39,6 +39,19 @@ def marks(r: dict) -> list[tuple[str, bool, str]]:
     return out
 
 
+def first_written(r: dict) -> list[tuple[str, bool, str]]:
+    """Marks 4 and 5 as they were written before the rehearsal (the others did not change)."""
+    s = r["seams"]
+    over = sum(x["max_levels"] > 2.0 for x in s)
+    hundred = next(x for x in r["banding"] if x["peak"] == 100)
+    return [("4 as first written: largest difference at most 2.0 levels and mean at most 0.05, on every photo",
+             all(x["max_levels"] <= 2.0 and x["mean_levels"] <= 0.05 for x in s),
+             f"largest {max(x['max_levels'] for x in s):.2f}, over 2.0 on {over} of {len(s)} photos"),
+            ("5 as first written: on the 100-photon ramp, the score without dither is at least 3 times the score with it",
+             hundred["without_dither"] >= 3 * hundred["with_dither"],
+             f"{hundred['without_dither']:.3f} without, {hundred['with_dither']:.3f} with")]
+
+
 def main() -> int:
     import sys
     which = "rehearsal.json" if "--rehearsal" in sys.argv else "heldout.json"
@@ -86,6 +99,10 @@ def main() -> int:
     print()
     for mark_name, ok, value in marks(r):
         print(f"mark {mark_name}: {'met' if ok else 'MISSED'} ({value})")
+    if which == "heldout.json":
+        print()
+        for mark_name, ok, value in first_written(r):
+            print(f"mark {mark_name}: {'met' if ok else 'MISSED'} ({value})")
     return 0
 
 

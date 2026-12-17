@@ -13,8 +13,8 @@ was taught with, and badly on other noise.** That is the main limit, and it is b
 ## Results
 
 All figures come from one held-out run on 17 December 2026, made after the settings were frozen. The marks were written
-first, in [PROTOCOL.md](PROTOCOL.md). Two of them were reworked after a rehearsal, before the run, and the protocol says
-why. All seven were met.
+first, in [PROTOCOL.md](PROTOCOL.md). Two of them (4 and 5) were reworked after a rehearsal, before the run, and the protocol says
+why. **As first written, five of the seven were met and two were missed; as reworked, all seven were met.** Both columns are below.
 
 **Against clean pictures.** The 1280 validation blocks of SIDD, 256 x 256 pixels, smartphone sRGB, noisy and clean. The
 students and the teacher never saw a clean picture of the training frames. PSNR is the mean over blocks; every row is rounded to 8 bits without dither except where it says so.
@@ -63,8 +63,8 @@ against the tiled output, in levels of 8 bits (0 to 255):
 | `frame-a` | 0.0208 | 0.61 | 2.78 |
 | `house-a` | 0.0254 | 0.80 | 2.41 |
 
-The mark is on the mean and the 99.9th percentile. The largest single values, up to 4.16 levels, are a few pixels
-near a tile edge and are not in the mark (the protocol explains why).
+The reworked mark is on the mean and the 99.9th percentile. The largest single values reach 4.16 levels, and 7 of the 8 photos
+have one above 2.0, which is what the mark as first written (largest value at most 2.0) required, so that version is missed. I did not look at where those values sit in the picture.
 
 **Dither against banding.** A dark ramp from level 40 to 52, with noise at several strengths, through the student and then
 quantised. The score is the root mean square over columns of the row-average of (quantised minus float); a staircase shows
@@ -81,15 +81,15 @@ as about 0.3.
 Where the student leaves a smooth result, rounding makes a staircase and dither removes it. Where the student leaves
 a little noise (400 photons and fewer) there is no staircase and dither only adds a small amount of noise. Dither costs 0.06 dB on the validation blocks (34.94 to 34.88).
 
-| Mark, set before the run | Result |
-|---|---|
-| 0. The teacher beats the noisy input by 1.0 dB | met, 11.44 dB |
-| 1. Student at most 1.0 dB below the teacher | met, 0.16 dB |
-| 2. Student 0.5 dB above non-local means, and higher SSIM | met, 5.04 dB, SSIM +0.1762 |
-| 3. At least 10 times faster, 8 threads | met, 29 times |
-| 4. Seams: 99.9th percentile at most 2.0 levels, mean at most 0.05, on every photo | met, 0.81 and 0.025 at worst |
-| 5. Dither lowers the banding score at least 3 times on every ramp with a staircase | met, 3 ramps, 7.5 to 11.4 times |
-| 6. Output size equals input size, 12 of 12 sizes and 3 of 3 command line runs | met, 12 of 12 and 3 of 3 |
+| Mark, set before the run | As reworked | As first written |
+|---|---|---|
+| 0. The teacher beats the noisy input by 1.0 dB | met, 11.44 dB | same |
+| 1. Student at most 1.0 dB below the teacher | met, 0.16 dB | same |
+| 2. Student 0.5 dB above non-local means, and higher SSIM | met, 5.04 dB, SSIM +0.1762 | same |
+| 3. At least 10 times faster, 8 threads | met, 29 times | same |
+| 4. Seams | met: 99.9th percentile at most 2.0 levels and mean at most 0.05; 0.81 and 0.025 at worst | **missed**: largest value at most 2.0; 4.16, over on 7 of 8 photos |
+| 5. Dither against banding | met: on every ramp with a staircase, at least 3 times lower; 3 ramps, 7.5 to 11.4 times | **missed**: on the single 100-photon ramp, 0.013 without dither and 0.022 with |
+| 6. Output size equals input size, 12 of 12 sizes and 3 of 3 command line runs | met | same |
 
 ## Where it falls short
 
@@ -121,8 +121,13 @@ and makes the picture duller.
 **The student's worst real block.** In the lower row of the first picture, block 39 of the validation set, the student leaves faint
 low-frequency colour blotches in a flat pink area that the teacher removes (33.4 dB against 35.7).
 
+**The margin over non-local means is probably too large.** I chose its strength (15) on tuning crops at 29.3 dB noisy, and
+tested it on blocks at 23.7 dB noisy, where a stronger setting would do better. The best value was also next to the top of
+the grid (20 was almost as good), so a wider search might have found a stronger one on the tuning side too. The 5.0 dB lead
+is against a baseline that was tuned for easier noise.
+
 **What the numbers do not show.** The test blocks are 256 x 256 pieces. The tiling is tested for seams on photos with synthetic noise, not on full-size real
-SIDD frames. The ten SIDD scenes are the same in training and test (the instances differ), so this is held out by instance, not by scene. The teacher's authors did not train on SIDD as far as I know, and I could
+SIDD frames. The ten SIDD scenes are the same in training and test, so this is held out by instance at best, not by scene. That the validation blocks come from instances that no training frame comes from is my inference (the 40 instances missing from the Medium set, and the NTIRE 2019 report's 40 validation images); I could not confirm it, and one template-matching check I tried was inconclusive. The teacher's authors did not train on SIDD as far as I know, and I could
 not check. The banding test is one synthetic ramp with one noise seed, and it is the same ramp in the rehearsal as in the run.
 No quality figure for how a photo looks to a person was measured; PSNR and SSIM against a clean block, and a few pictures I looked at, are all there is.
 
@@ -182,7 +187,7 @@ To repeat the measurements: `tools/fetch_*.py`, `make_targets.py`, `train.py` (o
 - A rehearsal of the evaluation script on the tuning crops and six other photos (`results/rehearsal.json`). It led to two changed marks.
 - The held-out run, once (`results/heldout.json`). Then `tools/shift.py` and the pictures.
 
-Not run: nothing on a graphics card, no photo larger than 1920 x 1080, no full SIDD frames, no other student size, no second seed, no person's rating of the pictures. The command line was run on photos in the tests and in the evaluation, not by hand on other photos.
+Not run: no timing on a graphics card, no photo larger than 1920 x 1080, no full SIDD frames, no other student size, no second seed, no person's rating of the pictures. The command line was run on photos in the tests and in the evaluation, not by hand on other photos.
 
 ## Where this comes from
 

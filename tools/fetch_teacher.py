@@ -2,8 +2,10 @@
 
     python tools/fetch_teacher.py --out weights
 
-Code and licence: https://github.com/cszn/SCUNet (Apache 2.0). Weights: the authors' release on https://github.com/cszn/KAIR/releases/tag/v1.0
-(the weights page states no separate licence).
+Code and licence: https://github.com/cszn/SCUNet (Apache 2.0). Weights: the authors' file from the KAIR release v1.0
+(https://github.com/cszn/KAIR/releases/tag/v1.0; no separate licence is stated), fetched from a copy on Hugging Face
+(deepinv/scunet) whose size matches the release asset and which is byte-identical to a second copy. The hash below is of that copy;
+I could not tie it to a hash published by the authors, because GitHub shows none.
 """
 from __future__ import annotations
 
