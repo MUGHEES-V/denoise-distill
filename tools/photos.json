@@ -12,18 +12,6 @@
   "sha256": "cfd2be46949616454ccfa6e51cb9ca054350c3cbf16889d6d6c2cfa4d57b1e76"
  },
  {
-  "file": "frame-b.jpg",
-  "title": "Kitchen, Paul Schweiker House and Studio, Meacham Road, Schaumburg, IL - 54210618499.jpg",
-  "author": "w_lemay",
-  "licence": "CC BY-SA 2.0",
-  "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
-  "page": "https://commons.wikimedia.org/wiki/File%3AKitchen%2C_Paul_Schweiker_House_and_Studio%2C_Meacham_Road%2C_Schaumburg%2C_IL_-_54210618499.jpg",
-  "download": "https://upload.wikimedia.org/wikipedia/commons/3/3b/Kitchen%2C_Paul_Schweiker_House_and_Studio%2C_Meacham_Road%2C_Schaumburg%2C_IL_-_54210618499.jpg",
-  "width": 4284,
-  "height": 5712,
-  "sha256": "b089a428848d76cf838e65c981a4e70344878aa8cd35838085a44afa6917387d"
- },
- {
   "file": "house-a.jpg",
   "title": "Camp-Schweller House, Main Street, Wellington, OH - 54431365212.jpg",
   "author": "w_lemay",
@@ -34,18 +22,6 @@
   "width": 3792,
   "height": 2843,
   "sha256": "0254d0a2fac8b2cfdce9f3a19a02937c19668a6d0ba0a5a9c93802ebf73e92af"
- },
- {
-  "file": "house-d.jpg",
-  "title": "Munsell House, Park Street, South Royalton, VT - 54365917788.jpg",
-  "author": "w_lemay",
-  "licence": "CC BY-SA 2.0",
-  "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
-  "page": "https://commons.wikimedia.org/wiki/File%3AMunsell_House%2C_Park_Street%2C_South_Royalton%2C_VT_-_54365917788.jpg",
-  "download": "https://upload.wikimedia.org/wikipedia/commons/5/54/Munsell_House%2C_Park_Street%2C_South_Royalton%2C_VT_-_54365917788.jpg",
-  "width": 5712,
-  "height": 4284,
-  "sha256": "8507a58f84f596d71d7661199a0ff07cbd99391342ad827e08d01e5314ac6b83"
  },
  {
   "file": "room-a.jpg",
