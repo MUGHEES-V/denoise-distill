@@ -15,6 +15,9 @@ was taught with, and badly on other noise.** That is the main limit, and it is b
 All figures come from one held-out run on 17 December 2026, made after the settings were frozen. The marks were written
 first, in [PROTOCOL.md](PROTOCOL.md). Two of them (4 and 5) were reworked after a rehearsal, before the run, and the protocol says
 why. **As first written, five of the seven were met and two were missed; as reworked, all seven were met.** Both columns are below.
+The reworked mark 4 was set on six other photos, not the eight in the run. The reworked mark 5 uses the same made-up ramps,
+with the same seed, that the rehearsal had already shown, so its result was known before the run: read it as a description
+of what dither does, not as a test passed.
 
 **Against clean pictures.** The 1280 validation blocks of SIDD, 256 x 256 pixels, smartphone sRGB, noisy and clean. The
 students and the teacher never saw a clean picture of the training frames. PSNR is the mean over blocks; every row is rounded to 8 bits without dither except where it says so.
@@ -133,7 +136,9 @@ No quality figure for how a photo looks to a person was measured; PSNR and SSIM 
 
 ## Use
 
-The trained student (8.1 MB) is not in this repo; train it (about 25 minutes on a graphics card after the data and targets are made) or ask me for the file.
+The trained student (8.1 MB) is not in this repo or its releases. It was trained to copy the teacher's answers, and the
+teacher's weights state no licence, so I have not published it. To make it, train it yourself (about 25 minutes on a
+graphics card once the data and targets are made):
 
 ```
 pip install -e ".[train]"
