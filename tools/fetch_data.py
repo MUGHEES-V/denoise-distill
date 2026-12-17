@@ -6,7 +6,7 @@
 Three parts, all from SIDD (Abdelhamed, Lin and Brown, CVPR 2018):
   val    the 1280 official validation blocks of 256 x 256, noisy and clean (the test side)
   tune   9 full frames of the Medium set, noisy and clean, from physical scenes 009 and 010 (no training frame is from them)
-  train  75 full noisy frames of the other eight physical scenes; their clean versions are never fetched
+  train  76 full noisy frames of the other eight physical scenes; their clean versions are never fetched
 
 The second field of a SIDD name (0001_001_S6_...) is the physical scene, ten in all. The 40 scene instances missing from
 the 160 of the Medium set are the validation and benchmark instances, so the validation blocks share no instance with
@@ -23,7 +23,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-BASE = "https://huggingface.co/datasets/cdtrejo/sidd-medium-lmdb/resolve/main"
+BASE = "https://huggingface.co/datasets/cdtrejo/sidd-medium-lmdb/resolve/7815324edfedc64b3ca8ee59942e389317d05733"
 API = "https://huggingface.co/api/datasets/cdtrejo/sidd-medium-lmdb"
 MANIFEST = Path(__file__).with_name("data_manifest.json")
 

@@ -143,3 +143,12 @@ The sentence above about instances is an inference, not something I confirmed. I
 Medium set and that the NTIRE 2019 report describes the validation data as 1280 blocks from 40 images. Neither says which instances those
 40 are. A template-matching check of the validation blocks against the training and tuning frames at one eighth scale was inconclusive (most
 textured blocks matched some frame with a correlation above 0.9, which smooth content from the same rooms would also do).
+
+## Note at publication, 17 December 2026
+
+- `results/rehearsal.json` is a second rehearsal, run after marks 4 and 5 were changed; the first rehearsal's file was
+  overwritten by it. Its six seam rows give a 99.9th percentile of 0.30 to 1.08 levels, the same range as the sentence above
+  about the photos I looked at. Its banding rows are the five ramps of the changed mark 5, with the same seed as the
+  held-out run, so the held-out banding result was known before the run.
+- The download addresses in `tools/fetch_data.py` and `tools/fetch_teacher.py` now name fixed revisions instead of `main`.
+  The files are the same: their SHA-256 values were checked against the ones used for the run.

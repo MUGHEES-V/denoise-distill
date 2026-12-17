@@ -6,7 +6,8 @@ Teach a small convolution-only network to denoise photos like a large one, with 
 
 The large network (SCUNet, 17.9 million parameters) denoises noisy crops. A 2.0 million parameter network of plain
 convolutions is trained to copy its answers, and the clean pictures are never read. On real smartphone noise it ends 0.16 dB
-behind the teacher, 5.0 dB ahead of non-local means, and 29 times faster on a 1920 x 1080 photo. A command line runs it on a photo of any size in
+behind the teacher, 5.0 dB ahead of non-local means (a baseline tuned on easier noise, so that margin is probably too
+large), and 29 times faster on a 1920 x 1080 photo. A command line runs it on a photo of any size in
 overlapping, feathered tiles, and dithers before the 8-bit output. **It copies the teacher well on the kind of noise it
 was taught with, and badly on other noise.** That is the main limit, and it is below.
 
@@ -189,10 +190,12 @@ To repeat the measurements: `tools/fetch_*.py`, `make_targets.py`, `train.py` (o
 - 70 tests, and 42 of 42 deliberate mistakes caught, on Windows with Python 3.12. The workflow file runs the same on GitHub's Linux machines with Python 3.11 and 3.13; it has not run yet.
 - Training: 10,000 teacher targets, then two students of 30,000 steps (about 25 minutes each).
 - Tuning on 72 crops of 9 frames from two SIDD scenes that no training frame comes from (`results/tuning.json`).
-- A rehearsal of the evaluation script on the tuning crops and six other photos (`results/rehearsal.json`). It led to two changed marks.
+- A rehearsal of the evaluation script on the tuning crops and six other photos. It led to two changed marks. The file
+  `results/rehearsal.json` is a second rehearsal, run after the marks were changed (with the five ramps); the first one's
+  file was overwritten.
 - The held-out run, once (`results/heldout.json`). Then `tools/shift.py` and the pictures.
 
-Not run: no timing on a graphics card, no photo larger than 1920 x 1080, no full SIDD frames, no other student size, no second seed, no person's rating of the pictures. The command line was run on photos in the tests and in the evaluation, not by hand on other photos.
+Not run: no timing on a graphics card, no photo larger than 1920 x 1080, no full SIDD frames, no other student size, no second seed, no person's rating of the pictures. The command line was run on photos in the tests and in the evaluation, and once by hand on `media/denoise.jpg`.
 
 ## Where this comes from
 
@@ -201,7 +204,7 @@ I worked on photo denoising for a property-media platform. This is a rebuild wri
 ## Credits
 
 - Teacher: SCUNet, Zhang, Zhang, Gu, Zhang, Wei, Xu and Timofte, "Practical Blind Image Denoising via Swin-Conv-UNet and Data Synthesis" ([code](https://github.com/cszn/SCUNet), Apache 2.0). The weights are the authors' `scunet_color_real_psnr.pth` from the [KAIR release v1.0](https://github.com/cszn/KAIR/releases/tag/v1.0) (KAIR is MIT). No licence is stated for the weights themselves. I fetch them from a [copy on Hugging Face](https://huggingface.co/deepinv/scunet) whose size (71,982,841 bytes) matches the release asset and whose file is identical to a second copy.
-- Data: SIDD, Abdelhamed, Lin and Brown, "A High-Quality Denoising Dataset for Smartphone Cameras", CVPR 2018 ([page](https://abdokamel.github.io/sidd/), which states the dataset is under the MIT licence). I fetch it from a [public copy on Hugging Face](https://huggingface.co/datasets/cdtrejo/sidd-medium-lmdb) that has no dataset card; I could not confirm where it comes from. The two blocks in `media/sidd.jpg` are SIDD pixels, shown under that licence.
+- Data: SIDD, Abdelhamed, Lin and Brown, "A High-Quality Denoising Dataset for Smartphone Cameras", CVPR 2018 ([page](https://abdokamel.github.io/sidd/), which states the dataset is under the MIT licence). I fetch all of it, the 1280 validation blocks included, from a [public copy on Hugging Face](https://huggingface.co/datasets/cdtrejo/sidd-medium-lmdb) that has no dataset card, pinned to one revision and checked file by file against `tools/data_manifest.json`; I could not confirm where the copy comes from. The two blocks in `media/sidd.jpg` are SIDD pixels, shown under that licence.
 - Photos, from Wikimedia Commons, full list with SHA-256 in [tools/photos.json](tools/photos.json):
   [Interior, Duncan House (room-a)](https://commons.wikimedia.org/wiki/File%3AInterior%2C_Duncan_House%2C_Polymath_Park%2C_Acme%2C_PA_-_53005322727.jpg),
   [room-c](https://commons.wikimedia.org/wiki/File%3AInterior%2C_Duncan_House%2C_Polymath_Park%2C_Acme%2C_PA_-_53005320247.jpg) and

@@ -16,11 +16,11 @@ import urllib.request
 from pathlib import Path
 
 FILES = {
-    "network_scunet.py": ("https://raw.githubusercontent.com/cszn/SCUNet/main/models/network_scunet.py",
+    "network_scunet.py": ("https://raw.githubusercontent.com/cszn/SCUNet/52e440a80a655b01e0b41e9dd9bfe599bc11625e/models/network_scunet.py",
                           "77aeefd31e37080db7f0bf46bca5efcecc800fcfddb502081340a10b2b949c60"),
-    "SCUNET_LICENSE": ("https://raw.githubusercontent.com/cszn/SCUNet/main/LICENSE",
+    "SCUNET_LICENSE": ("https://raw.githubusercontent.com/cszn/SCUNet/52e440a80a655b01e0b41e9dd9bfe599bc11625e/LICENSE",
                        "db7c4e3148d7ff287423d0d62716c6519c71cbcabeb0369cf24c4e14a33865cb"),
-    "scunet_color_real_psnr.pth": ("https://huggingface.co/deepinv/scunet/resolve/main/scunet_color_real_psnr.pth",
+    "scunet_color_real_psnr.pth": ("https://huggingface.co/deepinv/scunet/resolve/cb7773c9a39df182a3cc22f20b974b314c28cbbd/scunet_color_real_psnr.pth",
                                    "fa78899ba2caec9d235a900e91d96c689da71c42029230c2028b00f09f809c2e"),
 }
 
